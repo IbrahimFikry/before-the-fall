@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Before the Fall</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #111;
+            color: #eee;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .box {
+            border: 1px solid #333;
+            padding: 20px;
+            margin: 20px auto;
+            width: 420px;
+            background: #1a1a1a;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            background: #333;
+            color: white;
+        }
+
+        button:hover {
+            background: #555;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Before the Fall</h1>
+
+    <!-- MENU -->
+    <div id="menu" class="box">
+        <h2>Main Menu</h2>
+        <button onclick="showDifficulty()">Start Game</button>
+    </div>
+
+    <!-- DIFFICULTY -->
+    <div id="difficulty" class="box hidden">
+        <h2>Select Difficulty</h2>
+        <button onclick="startGame('easy')">Easy (30 years)</button>
+        <button onclick="startGame('medium')">Medium (20 years)</button>
+        <button onclick="startGame('hard')">Hard (10 years)</button>
+    </div>
+
+    <!-- GAME -->
+    <div id="game" class="box hidden">
+        <div id="status"></div>
+        <hr>
+        <div id="actions"></div>
+    </div>
+
+    <script>
+        let state = {};
+
+        function showDifficulty() {
+            document.getElementById("menu").classList.add("hidden");
+            document.getElementById("difficulty").classList.remove("hidden");
+        }
+
+        function startGame(difficulty) {
+
+            let apocalypseYears = 20;
+
+            if (difficulty === "easy") apocalypseYears = 30;
+            if (difficulty === "medium") apocalypseYears = 20;
+            if (difficulty === "hard") apocalypseYears = 10;
+
+            state = {
+                age: 18,
+                year: 2026,
+                health: 80,
+                money: 1000,
+                skill: 10,
+                happiness: 50,
+                career: null,
+                alive: true,
+                postApocalypse: false,
+                apocalypseYear: 18 + apocalypseYears
+            };
+
+            document.getElementById("menu").classList.add("hidden");
+            document.getElementById("difficulty").classList.add("hidden");
+            document.getElementById("game").classList.remove("hidden");
+
+            render();
+        }
+
+        function render() {
+
+            document.getElementById("status").innerHTML = `
+    <b>Age:</b> ${state.age || 0} <br>
+    <b>Year:</b> ${state.year || 0} <br>
+    <b>Health:</b> ${state.health || 0} <br>
+    <b>Money:</b> $${state.money || 0} <br>
+    <b>Skill:</b> ${state.skill || 0} <br>
+    <b>Happiness:</b> ${state.happiness || 0} <br>
+    <b>Career:</b> ${state.career || "None"} <br>
+  `;
+
+            let actions = "";
+
+            // BEFORE CAREER
+            if (!state.career) {
+                actions = `
+      <button onclick="choose('Farmer')">Farmer</button>
+      <button onclick="choose('Mechanic')">Mechanic</button>
+      <button onclick="choose('Soldier')">Soldier</button>
+      <button onclick="choose('Office Worker')">Office Worker</button>
+      <br><br>
+      <button onclick="quitGame()">Quit</button>
+    `;
+            }
+
+            // NORMAL LIFE
+            else if (!state.postApocalypse) {
+                actions = `
+      <button onclick="nextYear()">Next Year</button>
+      <button onclick="rest()">Rest</button>
+      <button onclick="work()">Work</button>
+      <br><br>
+      <button onclick="quitGame()">Quit</button>
+    `;
+            }
+
+            // APOCALYPSE
+            else {
+                actions = `
+      <button onclick="survive()">Scavenge</button>
+      <br><br>
+      <button onclick="quitGame()">Quit</button>
+    `;
+            }
+
+            document.getElementById("actions").innerHTML = actions;
+        }
+
+        function choose(career) {
+            state.career = career;
+
+            if (career === "Farmer") state.money += 500;
+            if (career === "Mechanic") state.skill += 10;
+            if (career === "Soldier") state.health += 10;
+            if (career === "Office Worker") state.money += 1000;
+
+            render();
+        }
+
+        function nextYear() {
+            state.age++;
+            state.year++;
+
+            state.money += 200;
+            state.happiness -= 2;
+
+            randomEvent();
+
+            if (state.age >= state.apocalypseYear) {
+                triggerApocalypse();
+            }
+
+            render();
+        }
+
+        function randomEvent() {
+            let r = Math.random();
+
+            if (r < 0.2) {
+                state.health -= 5;
+                alert("You got sick.");
+            } else if (r < 0.4) {
+                state.money += 300;
+                alert("Bonus income.");
+            } else if (r < 0.5) {
+                state.happiness += 5;
+                alert("Good year.");
+            }
+        }
+
+        function rest() {
+            state.health += 5;
+            state.happiness += 3;
+            render();
+        }
+
+        function work() {
+            state.money += 500;
+            state.happiness -= 2;
+            render();
+        }
+
+        function triggerApocalypse() {
+            state.postApocalypse = true;
+            alert("☢️ Nuclear war has started. The world is collapsing.");
+            render();
+        }
+
+        function survive() {
+            let chance = state.skill + state.health + Math.random() * 100;
+
+            if (chance > 120) {
+                alert("You survived another day.");
+                state.happiness += 2;
+            } else {
+                alert("You struggled to survive.");
+                state.health -= 10;
+            }
+
+            if (state.health <= 0) {
+                alert("You died in the wasteland.");
+                state.alive = false;
+                quitGame();
+            }
+
+            render();
+        }
+
+        function quitGame() {
+            state = {};
+
+            document.getElementById("game").classList.add("hidden");
+            document.getElementById("difficulty").classList.add("hidden");
+            document.getElementById("menu").classList.remove("hidden");
+        }
+    </script>
+
+</body>
+
+</html>
