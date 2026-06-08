@@ -18,7 +18,7 @@
             border: 1px solid #333;
             padding: 20px;
             margin: 20px auto;
-            width: 420px;
+            width: 450px;
             background: #1a1a1a;
         }
 
@@ -54,9 +54,27 @@
     <!-- DIFFICULTY -->
     <div id="difficulty" class="box hidden">
         <h2>Select Difficulty</h2>
-        <button onclick="startGame('easy')">Easy (30 years)</button>
-        <button onclick="startGame('medium')">Medium (20 years)</button>
-        <button onclick="startGame('hard')">Hard (10 years)</button>
+        <button onclick="setDifficulty('easy')">Easy (30 years)</button>
+        <button onclick="setDifficulty('medium')">Medium (20 years)</button>
+        <button onclick="setDifficulty('hard')">Hard (10 years)</button>
+    </div>
+
+    <!-- LIFE SETUP -->
+    <div id="lifeStart" class="box hidden">
+        <h2>Choose Starting Life</h2>
+
+        <p>Gender</p>
+        <button onclick="setGender('Male')">Male</button>
+        <button onclick="setGender('Female')">Female</button>
+
+        <p>Life Stage</p>
+        <button onclick="setLifeStage('teen')">Teen (10–20)</button>
+        <button onclick="setLifeStage('young')">Young Adult (20–30)</button>
+        <button onclick="setLifeStage('adult')">Adult (30–40)</button>
+        <button onclick="setLifeStage('experienced')">Experienced (40–50)</button>
+
+        <br><br>
+        <button onclick="startGame()">Begin Life</button>
     </div>
 
     <!-- GAME -->
@@ -67,101 +85,189 @@
     </div>
 
     <script>
+
+        let config = {
+            difficulty: "medium",
+            gender: "Male",
+            lifeStage: "young"
+        };
+
         let state = {};
 
+        // ---------------- MENU ----------------
         function showDifficulty() {
             document.getElementById("menu").classList.add("hidden");
             document.getElementById("difficulty").classList.remove("hidden");
         }
 
-        function startGame(difficulty) {
+        function setDifficulty(d) {
+            config.difficulty = d;
+            document.getElementById("difficulty").classList.add("hidden");
+            document.getElementById("lifeStart").classList.remove("hidden");
+        }
+
+        function setGender(g) {
+            config.gender = g;
+        }
+
+        function setLifeStage(s) {
+            config.lifeStage = s;
+        }
+
+        // ---------------- START GAME ----------------
+        function startGame() {
 
             let apocalypseYears = 20;
+            if (config.difficulty === "easy") apocalypseYears = 30;
+            if (config.difficulty === "medium") apocalypseYears = 20;
+            if (config.difficulty === "hard") apocalypseYears = 10;
 
-            if (difficulty === "easy") apocalypseYears = 30;
-            if (difficulty === "medium") apocalypseYears = 20;
-            if (difficulty === "hard") apocalypseYears = 10;
+            let age = 18;
+
+            if (config.lifeStage === "teen") age = rand(10, 20);
+            if (config.lifeStage === "young") age = rand(20, 30);
+            if (config.lifeStage === "adult") age = rand(30, 40);
+            if (config.lifeStage === "experienced") age = rand(40, 50);
+
+            let money = 1000;
+            let skill = 10;
+            let health = 80;
+
+            if (config.lifeStage === "teen") {
+                money = 200;
+                skill = 5;
+                health = 90;
+            }
+
+            if (config.lifeStage === "experienced") {
+                money = 5000;
+                skill = 25;
+                health = 70;
+            }
 
             state = {
-                age: 18,
+                gender: config.gender,
+                age: age,
                 year: 2026,
-                health: 80,
-                money: 1000,
-                skill: 10,
+                health,
+                money,
+                skill,
                 happiness: 50,
                 career: null,
-                alive: true,
                 postApocalypse: false,
-                apocalypseYear: 18 + apocalypseYears
+                apocalypseYear: age + apocalypseYears
             };
 
-            document.getElementById("menu").classList.add("hidden");
-            document.getElementById("difficulty").classList.add("hidden");
+            document.getElementById("lifeStart").classList.add("hidden");
             document.getElementById("game").classList.remove("hidden");
 
             render();
         }
 
+        // ---------------- RENDER ----------------
         function render() {
 
             document.getElementById("status").innerHTML = `
-    <b>Age:</b> ${state.age || 0} <br>
-    <b>Year:</b> ${state.year || 0} <br>
-    <b>Health:</b> ${state.health || 0} <br>
-    <b>Money:</b> $${state.money || 0} <br>
-    <b>Skill:</b> ${state.skill || 0} <br>
-    <b>Happiness:</b> ${state.happiness || 0} <br>
+    <b>Gender:</b> ${state.gender} <br>
+    <b>Age:</b> ${state.age} <br>
+    <b>Year:</b> ${state.year} <br>
+    <b>Health:</b> ${state.health} <br>
+    <b>Money:</b> $${state.money} <br>
+    <b>Skill:</b> ${state.skill} <br>
+    <b>Happiness:</b> ${state.happiness} <br>
     <b>Career:</b> ${state.career || "None"} <br>
   `;
 
-            let actions = "";
+            document.getElementById("actions").innerHTML =
+                getActionsByAge() + `<br><br><button onclick="quitGame()">Quit</button>`;
+        }
 
-            // BEFORE CAREER
+        // ---------------- AGE SYSTEM ----------------
+        function getActionsByAge() {
+
             if (!state.career) {
-                actions = `
+                return `
       <button onclick="choose('Farmer')">Farmer</button>
       <button onclick="choose('Mechanic')">Mechanic</button>
       <button onclick="choose('Soldier')">Soldier</button>
       <button onclick="choose('Office Worker')">Office Worker</button>
-      <br><br>
-      <button onclick="quitGame()">Quit</button>
     `;
             }
 
-            // NORMAL LIFE
-            else if (!state.postApocalypse) {
-                actions = `
-      <button onclick="nextYear()">Next Year</button>
-      <button onclick="rest()">Rest</button>
-      <button onclick="work()">Work</button>
-      <br><br>
-      <button onclick="quitGame()">Quit</button>
+            // TEEN
+            if (state.age < 20) {
+                return `
+      <button onclick="study()">Study</button>
+      <button onclick="partTime()">Part-time Work</button>
     `;
             }
 
-            // APOCALYPSE
-            else {
-                actions = `
-      <button onclick="survive()">Scavenge</button>
-      <br><br>
-      <button onclick="quitGame()">Quit</button>
+            // YOUNG ADULT
+            if (state.age < 30) {
+                return `
+      <button onclick="fullTime()">Full-time Work</button>
+      <button onclick="university()">University</button>
+      <button onclick="date()">Dating</button>
+      <button onclick="fun()">Have Fun</button>
+      <button onclick="startup()">Startup</button>
     `;
             }
 
-            document.getElementById("actions").innerHTML = actions;
+            // ADULT
+            if (state.age < 40) {
+                return `
+      <button onclick="upgrade()">Career Upgrade</button>
+      <button onclick="family()">Family Focus</button>
+      <button onclick="invest()">Invest</button>
+      <button onclick="business()">Business</button>
+    `;
+            }
+
+            // EXPERIENCED
+            if (state.age < 50) {
+                return `
+      <button onclick="mentor()">Mentor</button>
+      <button onclick="assets()">Manage Assets</button>
+      <button onclick="legacy()">Legacy</button>
+    `;
+            }
+
+            // 50+
+            return `
+    <button onclick="retire()">Retire</button>
+    <button onclick="health()">Health Focus</button>
+    <button onclick="prepare()">Prepare</button>
+  `;
         }
 
-        function choose(career) {
-            state.career = career;
-
-            if (career === "Farmer") state.money += 500;
-            if (career === "Mechanic") state.skill += 10;
-            if (career === "Soldier") state.health += 10;
-            if (career === "Office Worker") state.money += 1000;
-
+        // ---------------- ACTIONS ----------------
+        function choose(c) {
+            state.career = c;
             render();
         }
 
+        function study() { state.skill += 2; render(); }
+        function partTime() { state.money += 100; render(); }
+        function fullTime() { state.money += 300; render(); }
+        function university() { state.skill += 5; state.money -= 200; render(); }
+        function date() { state.happiness += 5; render(); }
+        function fun() { state.happiness += 3; render(); }
+        function startup() { state.money += rand(0, 1000); render(); }
+
+        function upgrade() { state.skill += 5; render(); }
+        function family() { state.happiness += 5; render(); }
+        function invest() { state.money += rand(0, 500); render(); }
+        function business() { state.money += 400; render(); }
+
+        function mentor() { state.skill += 1; render(); }
+        function assets() { state.money += 200; render(); }
+        function legacy() { state.happiness += 5; render(); }
+
+        function retire() { state.happiness += 3; render(); }
+        function health() { state.health += 5; render(); }
+        function prepare() { state.skill += 2; render(); }
+
+        // ---------------- GAME LOOP ----------------
         function nextYear() {
             state.age++;
             state.year++;
@@ -169,7 +275,7 @@
             state.money += 200;
             state.happiness -= 2;
 
-            randomEvent();
+            if (Math.random() < 0.3) state.health -= 5;
 
             if (state.age >= state.apocalypseYear) {
                 triggerApocalypse();
@@ -178,66 +284,40 @@
             render();
         }
 
-        function randomEvent() {
-            let r = Math.random();
-
-            if (r < 0.2) {
-                state.health -= 5;
-                alert("You got sick.");
-            } else if (r < 0.4) {
-                state.money += 300;
-                alert("Bonus income.");
-            } else if (r < 0.5) {
-                state.happiness += 5;
-                alert("Good year.");
-            }
-        }
-
-        function rest() {
-            state.health += 5;
-            state.happiness += 3;
-            render();
-        }
-
-        function work() {
-            state.money += 500;
-            state.happiness -= 2;
-            render();
-        }
-
         function triggerApocalypse() {
             state.postApocalypse = true;
-            alert("☢️ Nuclear war has started. The world is collapsing.");
+            alert("☢️ Nuclear war has started.");
             render();
         }
 
+        // ---------------- SURVIVAL ----------------
         function survive() {
             let chance = state.skill + state.health + Math.random() * 100;
 
-            if (chance > 120) {
-                alert("You survived another day.");
-                state.happiness += 2;
-            } else {
-                alert("You struggled to survive.");
-                state.health -= 10;
-            }
+            if (chance > 120) alert("You survived.");
+            else state.health -= 10;
 
             if (state.health <= 0) {
-                alert("You died in the wasteland.");
-                state.alive = false;
+                alert("You died.");
                 quitGame();
             }
 
             render();
         }
 
+        // ---------------- UTILS ----------------
         function quitGame() {
             state = {};
-
             document.getElementById("game").classList.add("hidden");
+            document.getElementById("lifeStart").classList.add("hidden");
             document.getElementById("difficulty").classList.add("hidden");
             document.getElementById("menu").classList.remove("hidden");
         }
+
+        function rand(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
     </script>
 
 </body>
